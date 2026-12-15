@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "name": "아침 인사",
+      "ratio": "1:1",
+      "text": "오늘도\n한 걸음 더",
+      "x": 50,
+      "y": 50,
+      "size": 110,
+      "color": "#ffffff",
+      "align": "center",
+      "bg": "#1b2430",
+      "stroke": true
+    },
+    {
+      "name": "공지 카드",
+      "ratio": "4:5",
+      "text": "보안 점검 안내\n금요일 18시",
+      "x": 50,
+      "y": 30,
+      "size": 90,
+      "color": "#ffe08a",
+      "align": "center",
+      "bg": "#1b2430",
+      "stroke": true
+    },
+    {
+      "name": "스토리",
+      "ratio": "9:16",
+      "text": "방어전 1,800점 달성 🎉",
+      "x": 50,
+      "y": 72,
+      "size": 100,
+      "color": "#7ee2a8",
+      "align": "center",
+      "bg": "#1b2430",
+      "stroke": true
+    }
+  ]
+}
