@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>패킷 회피 | 브라우저 게임</title>
+<meta name="description" content="다섯 줄 위로 떨어지는 공격 패킷을 30초 동안 피하는 브라우저 회피 게임">
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #0d131a;
+    --panel: #151e28;
+    --ink: #e8edf1;
+    --steel: #a7b4c0;
+    --line: #2a3643;
+    --mark: #86a8ff;
+    --mark-soft: #1a2741;
+    --on-mark: #0d131a;
+    --danger: #ff8a7a;
+    --ok: #7ee2a8;
+    --focus: #ffb347;
+    --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: var(--font); font-size: 15px; line-height: 1.55; color: var(--ink); background: var(--ground); word-break: keep-all; overflow-wrap: break-word; }
+  button, select { font: inherit; }
+  button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, canvas:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .top { border-bottom: 1px solid var(--line); }
+  .top .in { max-width: 1180px; margin: 0 auto; padding: 0 24px; height: 48px; display: flex; align-items: center; justify-content: space-between; }
+  .top b { font-size: 1rem; }
+  .top span { color: var(--steel); font-size: 0.85rem; }
+
+  .stage { max-width: 1180px; margin: 0 auto; padding: 16px 24px 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: start; }
+  .play { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  canvas { display: block; height: min(600px, calc(100svh - 150px)); min-height: 360px; aspect-ratio: 2 / 3; background: #0a0f15; border: 1px solid var(--line); border-radius: 4px; }
+  .pad { display: flex; gap: 8px; }
+  .btn { color: var(--mark); background: var(--panel); border: 1.5px solid var(--mark); border-radius: 4px; padding: 6px 14px; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--mark-soft); }
+  .btn.main { background: var(--mark); color: var(--on-mark); }
+  .btn.wide { min-width: 64px; font-size: 1.1rem; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .side { display: grid; gap: 12px; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 12px 16px; }
+  .box h2 { margin: 0 0 6px; font-size: 1rem; }
+  .box p { margin: 0; }
+  .box ul { margin: 0; padding-left: 1.1em; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; }
+  .keys dt { font-weight: 600; }
+  .keys dd { margin: 0; color: var(--steel); }
+  kbd { font-family: inherit; font-size: 0.85em; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; background: var(--ground); }
+  .status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; margin: 0; }
+  .status div { min-width: 0; }
+  .status dt { font-size: 0.8rem; color: var(--steel); }
+  .status dd { margin: 0; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .phase-won { color: var(--ok); }
+  .phase-lost { color: var(--danger); }
+  .settings { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
+  .settings label { display: flex; align-items: center; gap: 8px; }
+  select { background: var(--ground); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--mark); }
+  .notice { color: var(--focus); font-size: 0.9rem; }
+  .notice:empty { display: none; }
+
+  .records { max-width: 1180px; margin: 28px auto 0; padding: 20px 24px 40px; border-top: 1px solid var(--line); }
+  .records h2 { margin: 0 0 4px; font-size: 1.15rem; }
+  .records .sub { margin: 0 0 14px; color: var(--steel); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--steel); font-weight: 600; }
+  .scroll { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; }
+  .summary { margin: 0 0 14px; }
+  .empty { color: var(--steel); padding: 12px 10px; }
+  details { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 10px 16px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 8px 0; color: var(--steel); }
+  #testOut { color: var(--ink); }
+
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: minmax(0, 1fr); }
+    canvas { height: auto; width: min(100%, 400px); min-height: 0; }
+    .status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><b>패킷 회피</b><span>브라우저 회피 게임</span></div></header>
+
+<main>
+  <div class="stage">
+    <div class="play">
+      <canvas id="board" width="400" height="600" tabindex="0" aria-label="게임 화면. 왼쪽, 오른쪽 화살표로 이동합니다."></canvas>
+      <div class="pad">
+        <button type="button" class="btn wide" id="btnLeft" aria-label="왼쪽으로 한 칸 이동">◀</button>
+        <button type="button" class="btn main" id="btnStart">시작</button>
+        <button type="button" class="btn" id="btnPause" disabled>일시정지</button>
+        <button type="button" class="btn wide" id="btnRight" aria-label="오른쪽으로 한 칸 이동">▶</button>
+      </div>
+    </div>
+
+    <div class="side">
+      <section class="box">
+        <h2>규칙</h2>
+        <ul>
+          <li>다섯 줄 위로 공격 패킷이 떨어집니다. 내 서버를 옮겨 피하세요.</li>
+          <li><b>성공:</b> 30초 동안 버티기 · <b>실패:</b> 패킷에 3번 맞기</li>
+          <li>바닥까지 피한 패킷 수가 점수입니다.</li>
+        </ul>
+      </section>
+
+      <section class="box">
+        <h2>조작</h2>
+        <dl class="keys">
+          <dt><kbd>←</kbd> <kbd>→</kbd> 또는 <kbd>A</kbd> <kbd>D</kbd></dt><dd>한 번 누를 때마다 한 칸 이동 (화면의 ◀ ▶ 버튼도 같음)</dd>
+          <dt><kbd>Enter</kbd></dt><dd>시작 · 끝난 뒤 다시 시작</dd>
+          <dt><kbd>P</kbd> 또는 <kbd>Esc</kbd></dt><dd>일시정지 · 계속하기</dd>
+        </dl>
+      </section>
+
+      <section class="box" aria-label="현재 게임 상태">
+        <h2>상태</h2>
+        <dl class="status">
+          <div><dt>단계</dt><dd id="sPhase">대기</dd></div>
+          <div><dt>남은 시간</dt><dd id="sTime">30.0초</dd></div>
+          <div><dt>생명</dt><dd id="sLives">3</dd></div>
+          <div><dt>피한 패킷</dt><dd id="sScore">0</dd></div>
+          <div><dt>처리한 이동 입력</dt><dd id="sMoves">0</dd></div>
+          <div><dt>최고 점수</dt><dd id="sBest">0</dd></div>
+        </dl>
+        <p id="live" class="notice" aria-live="polite"></p>
+      </section>
+
+      <section class="box">
+        <h2>설정</h2>
+        <div class="settings">
+          <label>낙하 속도
+            <select id="speed">
+              <option value="220">220 (느림)</option>
+              <option value="300">300 (보통)</option>
+              <option value="380">380 (빠름)</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="reduce"> 움직임 줄이기</label>
+        </div>
+        <p class="notice" style="color:var(--steel);margin-top:6px">충돌하면 화면이 흔들립니다. 움직임 줄이기를 켜면 흔들림이 바로 멈춥니다. 낙하 속도는 판이 진행 중일 때 바꿀 수 없습니다.</p>
+      </section>
+    </div>
+  </div>
+
+  <section class="records" aria-labelledby="recTitle">
+    <h2 id="recTitle">플레이 기록</h2>
+    <p class="sub">한 판이 끝날 때마다 자동으로 저장됩니다. 낙하 속도별 요약은 난이도를 고르는 근거로 씁니다.</p>
+    <div class="tools">
+      <button type="button" class="btn" id="btnCopy">기록 표 복사</button>
+      <button type="button" class="btn" id="btnClear">기록 지우기</button>
+    </div>
+    <div id="summary" class="summary"></div>
+    <div class="scroll"><table>
+      <thead><tr><th>번호</th><th>낙하 속도</th><th>결과</th><th>버틴 시간</th><th>피한 패킷</th><th>남은 생명</th><th>실패 원인</th></tr></thead>
+      <tbody id="recBody"></tbody>
+    </table></div>
+
+    <details>
+      <summary>검사 도구</summary>
+      <p>안정성·저장 검사를 직접 재현할 때 씁니다.</p>
+      <div class="tools">
+        <button type="button" class="btn" id="btnBurst">1초 안에 → 입력 10번 보내기</button>
+        <button type="button" class="btn" id="btnEmpty">저장값 비우고 새로고침</button>
+        <button type="button" class="btn" id="btnBreak">저장값 손상시키고 새로고침</button>
+      </div>
+      <p id="testOut" aria-live="polite"></p>
+    </details>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var W = 400, H = 600, LANES = 5, LANE_W = W / LANES;
+  var GOAL = 30, LIVES = 3, SPAWN_EVERY = 0.7, HIT_GRACE = 0.6, SHAKE_TIME = 0.3;
+  var PLAYER_Y = H - 70, PLAYER_H = 34, BLOCK_H = 30;
+  var STORE_KEY = 'packet-dodge-v1';
+  var SPEEDS = [220, 300, 380];
+  var DEFAULTS = { v: 1, best: 0, speed: 300, reduceMotion: false, plays: [] };
+  var LANE_NAMES = ['1번', '2번', '3번', '4번', '5번'];
+
+  var canvas = document.getElementById('board');
+  var ctx = canvas.getContext('2d');
+  var el = function (id) { return document.getElementById(id); };
+  var ui = {
+    phase: el('sPhase'), time: el('sTime'), lives: el('sLives'), score: el('sScore'),
+    moves: el('sMoves'), best: el('sBest'), live: el('live'),
+    start: el('btnStart'), pause: el('btnPause'), speed: el('speed'), reduce: el('reduce'),
+    body: el('recBody'), summary: el('summary'), testOut: el('testOut')
+  };
+
+  /* ---------- 저장값: 보존할 기록 ---------- */
+  var save = loadSave();
+
+  function validPlay(p) {
+    return p && typeof p === 'object' && SPEEDS.indexOf(p.speed) !== -1 &&
+      (p.result === '성공' || p.result === '실패') &&
+      typeof p.time === 'number' && isFinite(p.time) &&
+      typeof p.dodged === 'number' && typeof p.lives === 'number' && typeof p.cause === 'string';
+  }
+  function loadSave() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORE_KEY); } catch (e) { return clone(DEFAULTS); }
+    if (raw === null || raw === '') {
+      setNotice('저장된 기록이 없어 기본값(낙하 속도 300, 기록 없음)으로 시작합니다.');
+      return clone(DEFAULTS);
+    }
+    try {
+      var d = JSON.parse(raw);
+      if (!d || d.v !== 1 || typeof d.best !== 'number' || SPEEDS.indexOf(d.speed) === -1 ||
+          typeof d.reduceMotion !== 'boolean' || !Array.isArray(d.plays) || !d.plays.every(validPlay)) {
+        throw new Error('bad shape');
+      }
+      return d;
+    } catch (e) {
+      setNotice('저장값이 손상되어 기본값으로 복구했습니다. 게임은 정상적으로 시작할 수 있습니다.');
+      var fresh = clone(DEFAULTS);
+      write(fresh);
+      return fresh;
+    }
+  }
+  function write(d) { try { localStorage.setItem(STORE_KEY, JSON.stringify(d)); } catch (e) { /* 저장 불가 환경 */ } }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function setNotice(t) { if (ui && ui.live) ui.live.textContent = t; else pendingNotice = t; }
+  var pendingNotice = '';
+
+  /* ---------- 현재 판 상태: 새 판마다 초기화 ---------- */
+  var g;
+  function newRound() {
+    g = { phase: 'ready', lane: 2, lives: LIVES, elapsed: 0, dodged: 0, moves: 0,
+          blocks: [], spawn: 0, grace: 0, shake: 0, lastMoveAt: -9, cause: '' };
+  }
+  newRound();
+
+  function startRound() {
+    newRound();
+    g.phase = 'playing';
+    ui.speed.disabled = true;
+    lastTs = performance.now();
+    announce('게임 시작');
+    sync();
+  }
+  function endRound(won) {
+    g.phase = won ? 'won' : 'lost';
+    ui.speed.disabled = false;
+    var rec = { no: save.plays.length + 1, speed: save.speed, result: won ? '성공' : '실패',
+                time: Math.round(g.elapsed * 10) / 10, dodged: g.dodged, lives: g.lives,
+                cause: won ? '-' : g.cause };
+    save.plays.push(rec);
+    if (save.plays.length > 300) save.plays.shift();
+    if (g.dodged > save.best) save.best = g.dodged;
+    write(save);
+    renderRecords();
+    announce(won ? '성공! 30초를 버텼습니다. Enter로 다시 시작' : '실패. ' + g.cause + '. Enter로 다시 시작');
+    sync();
+  }
+  function togglePause(auto) {
+    if (g.phase === 'playing') { g.phase = 'paused'; announce(auto ? '창을 벗어나 일시정지했습니다. P를 누르면 이어집니다' : '일시정지'); }
+    else if (g.phase === 'paused' && !auto) { g.phase = 'playing'; lastTs = performance.now(); announce('계속'); }
+    sync();
+  }
+  function move(dir) {
+    if (g.phase !== 'playing') return;
+    g.moves += 1;
+    g.lane = Math.max(0, Math.min(LANES - 1, g.lane + dir));
+    g.lastMoveAt = g.elapsed;
+    sync();
+  }
+  function announce(t) { ui.live.textContent = t; }
+
+  /* ---------- 갱신 ---------- */
+  function update(dt) {
+    g.elapsed += dt;
+    if (g.grace > 0) g.grace -= dt;
+    g.spawn -= dt;
+    if (g.spawn <= 0) {
+      g.spawn += SPAWN_EVERY;
+      var a = Math.floor(Math.random() * LANES);
+      g.blocks.push({ lane: a, y: -BLOCK_H });
+      if (Math.random() < 0.25) {
+        var b = (a + 1 + Math.floor(Math.random() * (LANES - 1))) % LANES;
+        g.blocks.push({ lane: b, y: -BLOCK_H });
+      }
+    }
+    var speed = save.speed;
+    for (var i = g.blocks.length - 1; i >= 0; i--) {
+      var k = g.blocks[i];
+      k.y += speed * dt;
+      var hit = k.lane === g.lane && k.y + BLOCK_H > PLAYER_Y && k.y < PLAYER_Y + PLAYER_H;
+      if (hit && g.grace <= 0) {
+        g.blocks.splice(i, 1);
+        g.lives -= 1;
+        g.grace = HIT_GRACE;
+        g.cause = LANE_NAMES[k.lane] + ' 줄 충돌' + (g.elapsed - g.lastMoveAt < 0.3 ? ' (이동 직후)' : ' (제자리)');
+        if (!save.reduceMotion) g.shake = SHAKE_TIME;
+        if (g.lives <= 0) { endRound(false); return; }
+      } else if (k.y > H) {
+        g.blocks.splice(i, 1);
+        g.dodged += 1;
+      }
+    }
+    if (g.elapsed >= GOAL) { g.elapsed = GOAL; endRound(true); }
+  }
+
+  /* ---------- 그리기 ---------- */
+  function draw(dt) {
+    var dx = 0, dy = 0;
+    if (g.shake > 0) {
+      if (save.reduceMotion) { g.shake = 0; }
+      else { g.shake -= dt; var m = 7 * Math.max(g.shake, 0) / SHAKE_TIME; dx = (Math.random() * 2 - 1) * m; dy = (Math.random() * 2 - 1) * m; }
+    }
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0a0f15'; ctx.fillRect(0, 0, W, H);
+    ctx.translate(dx, dy);
+    ctx.strokeStyle = '#1d2733'; ctx.lineWidth = 1;
+    for (var l = 1; l < LANES; l++) { ctx.beginPath(); ctx.moveTo(l * LANE_W + 0.5, 0); ctx.lineTo(l * LANE_W + 0.5, H); ctx.stroke(); }
+    // 남은 시간 막대
+    ctx.fillStyle = '#1a2741'; ctx.fillRect(0, 0, W, 6);
+    ctx.fillStyle = '#86a8ff'; ctx.fillRect(0, 0, W * (1 - g.elapsed / GOAL), 6);
+    // 패킷
+    for (var i = 0; i < g.blocks.length; i++) {
+      var k = g.blocks[i];
+      ctx.fillStyle = '#ff8a7a'; ctx.fillRect(k.lane * LANE_W + 10, k.y, LANE_W - 20, BLOCK_H);
+      ctx.fillStyle = '#3a1612'; ctx.font = '600 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('PKT', k.lane * LANE_W + LANE_W / 2, k.y + 19);
+    }
+    // 내 서버
+    var blink = g.grace > 0 && Math.floor(g.grace * 10) % 2 === 0;
+    ctx.fillStyle = blink ? '#3c4a5a' : '#7ee2a8';
+    ctx.fillRect(g.lane * LANE_W + 8, PLAYER_Y, LANE_W - 16, PLAYER_H);
+    ctx.fillStyle = '#0d131a'; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('SERVER', g.lane * LANE_W + LANE_W / 2, PLAYER_Y + 22);
+    ctx.restore();
+
+    if (g.phase !== 'playing') {
+      ctx.fillStyle = 'rgba(10,15,21,0.78)'; ctx.fillRect(0, H / 2 - 60, W, 120);
+      ctx.textAlign = 'center'; ctx.fillStyle = '#e8edf1';
+      var t1 = { ready: '패킷 회피', paused: '일시정지', won: '성공!', lost: '실패' }[g.phase];
+      var t2 = { ready: 'Enter 또는 시작 버튼', paused: 'P 또는 Esc로 계속', won: 'Enter로 다시 시작', lost: 'Enter로 다시 시작' }[g.phase];
+      ctx.font = '700 30px sans-serif'; ctx.fillText(t1, W / 2, H / 2 - 6);
+      ctx.font = '500 16px sans-serif'; ctx.fillStyle = '#a7b4c0'; ctx.fillText(t2, W / 2, H / 2 + 28);
+    }
+  }
+
+  /* ---------- 루프: 하나만 실행 ---------- */
+  var lastTs = performance.now();
+  function frame(ts) {
+    var dt = Math.min((ts - lastTs) / 1000, 0.05);
+    lastTs = ts;
+    if (g.phase === 'playing') { update(dt); syncLive(); }
+    draw(dt);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 화면 표시 ---------- */
+  var PHASE_TEXT = { ready: '대기', playing: '진행 중', paused: '일시정지', won: '성공', lost: '실패' };
+  function syncLive() {
+    ui.time.textContent = Math.max(0, GOAL - g.elapsed).toFixed(1) + '초';
+    ui.lives.textContent = g.lives;
+    ui.score.textContent = g.dodged;
+  }
+  function sync() {
+    syncLive();
+    ui.phase.textContent = PHASE_TEXT[g.phase];
+    ui.phase.className = g.phase === 'won' ? 'phase-won' : g.phase === 'lost' ? 'phase-lost' : '';
+    ui.moves.textContent = g.moves;
+    ui.best.textContent = save.best;
+    ui.start.textContent = g.phase === 'ready' ? '시작' : '다시 시작';
+    ui.pause.disabled = !(g.phase === 'playing' || g.phase === 'paused');
+    ui.pause.textContent = g.phase === 'paused' ? '계속하기' : '일시정지';
+  }
+
+  function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }); var n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; }
+  function renderRecords() {
+    if (!save.plays.length) {
+      ui.body.innerHTML = '<tr><td colspan="7" class="empty">아직 기록이 없습니다. 한 판을 끝내면 여기에 쌓입니다.</td></tr>';
+      ui.summary.innerHTML = '';
+      return;
+    }
+    ui.body.innerHTML = save.plays.slice().reverse().map(function (p) {
+      return '<tr><td>' + p.no + '</td><td>' + p.speed + '</td><td>' + p.result + '</td><td>' + p.time.toFixed(1) + '초</td><td>' + p.dodged + '</td><td>' + p.lives + '</td><td>' + esc(p.cause) + '</td></tr>';
+    }).join('');
+    var rows = SPEEDS.map(function (sp) {
+      var ps = save.plays.filter(function (p) { return p.speed === sp; });
+      if (!ps.length) return '';
+      var t = ps.map(function (p) { return p.time; }), d = ps.map(function (p) { return p.dodged; });
+      var wins = ps.filter(function (p) { return p.result === '성공'; }).length;
+      var causes = {}; ps.forEach(function (p) { if (p.result === '실패') { var c = p.cause.replace(/^\S+ 줄 충돌 /, ''); causes[c] = (causes[c] || 0) + 1; } });
+      var top = Object.keys(causes).sort(function (a, b) { return causes[b] - causes[a]; })[0];
+      return '<tr><td>' + sp + '</td><td>' + ps.length + '판</td><td>' + wins + '/' + ps.length + '</td><td>' +
+        median(t).toFixed(1) + '초 (' + Math.min.apply(null, t).toFixed(1) + '~' + Math.max.apply(null, t).toFixed(1) + ')</td><td>' +
+        median(d) + ' (' + Math.min.apply(null, d) + '~' + Math.max.apply(null, d) + ')</td><td>' + (top ? top + ' ' + causes[top] + '회' : '-') + '</td></tr>';
+    }).join('');
+    ui.summary.innerHTML = '<table><thead><tr><th>낙하 속도</th><th>판 수</th><th>성공</th><th>버틴 시간 중앙값 (범위)</th><th>피한 패킷 중앙값 (범위)</th><th>가장 많은 실패 원인</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* ---------- 입력: 리스너는 한 번만 등록 ---------- */
+  function onKey(e) {
+    var tag = (e.target && e.target.tagName) || '';
+    var onControl = tag === 'BUTTON' || tag === 'SELECT' || tag === 'INPUT' || tag === 'SUMMARY';
+    var k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { if (g.phase === 'playing') e.preventDefault(); move(-1); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { if (g.phase === 'playing') e.preventDefault(); move(1); }
+    else if (k === 'p' || k === 'P' || k === 'Escape') { togglePause(false); }
+    else if (k === 'Enter' && !onControl && g.phase !== 'playing' && g.phase !== 'paused') { e.preventDefault(); startRound(); }
+  }
+  window.addEventListener('keydown', onKey);
+  el('btnLeft').addEventListener('click', function () { move(-1); });
+  el('btnRight').addEventListener('click', function () { move(1); });
+  ui.start.addEventListener('click', function () { startRound(); canvas.focus(); });
+  ui.pause.addEventListener('click', function () { togglePause(false); });
+  window.addEventListener('blur', function () { if (g.phase === 'playing') togglePause(true); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && g.phase === 'playing') togglePause(true); });
+
+  ui.speed.addEventListener('change', function () {
+    var v = parseInt(ui.speed.value, 10);
+    if (SPEEDS.indexOf(v) !== -1 && g.phase !== 'playing' && g.phase !== 'paused') { save.speed = v; write(save); }
+    ui.speed.value = String(save.speed);
+  });
+  ui.reduce.addEventListener('change', function () {
+    save.reduceMotion = ui.reduce.checked;
+    if (save.reduceMotion) g.shake = 0;
+    write(save);
+  });
+
+  el('btnCopy').addEventListener('click', function () {
+    var lines = ['| 번호 | 낙하 속도 | 결과 | 버틴 시간(초) | 피한 패킷 | 남은 생명 | 실패 원인 |', '|---|---|---|---|---|---|---|'];
+    save.plays.forEach(function (p) { lines.push('| ' + [p.no, p.speed, p.result, p.time.toFixed(1), p.dodged, p.lives, p.cause].join(' | ') + ' |'); });
+    var text = lines.join('\n');
+    var done = function () { el('btnCopy').textContent = '복사했습니다'; setTimeout(function () { el('btnCopy').textContent = '기록 표 복사'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); }
+  });
+  var clearArmed = false;
+  el('btnClear').addEventListener('click', function () {
+    var b = el('btnClear');
+    if (!clearArmed) { clearArmed = true; b.textContent = '한 번 더 누르면 삭제'; setTimeout(function () { clearArmed = false; b.textContent = '기록 지우기'; }, 3000); return; }
+    clearArmed = false; b.textContent = '기록 지우기';
+    save.plays = []; save.best = 0; write(save); renderRecords(); sync();
+  });
+
+  /* ---------- 검사 도구 ---------- */
+  el('btnBurst').addEventListener('click', function () {
+    if (g.phase !== 'playing') { ui.testOut.textContent = '게임이 진행 중일 때 눌러 주세요. (시작 → 검사 도구 열어 둔 채로 클릭)'; return; }
+    var before = g.moves, sent = 0;
+    var id = setInterval(function () {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      sent += 1;
+      if (sent === 10) {
+        clearInterval(id);
+        ui.testOut.textContent = '보낸 입력 ' + sent + '건 / 처리한 이동 입력 ' + (g.moves - before) + '건 (90ms 간격, 약 0.9초)';
+      }
+    }, 90);
+  });
+  el('btnEmpty').addEventListener('click', function () { try { localStorage.removeItem(STORE_KEY); } catch (e) {} location.reload(); });
+  el('btnBreak').addEventListener('click', function () { try { localStorage.setItem(STORE_KEY, '{"v":1,"best":"망가짐",'); } catch (e) {} location.reload(); });
+
+  /* ---------- 시작 ---------- */
+  if (pendingNotice) ui.live.textContent = pendingNotice;
+  ui.speed.value = String(save.speed);
+  ui.reduce.checked = save.reduceMotion;
+  renderRecords();
+  sync();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
