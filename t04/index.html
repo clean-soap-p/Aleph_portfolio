@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대구 기온 정보판 | 데이터가 안 올 때</title>
+<meta name="description" content="대구 현재 기온을 하루 한 번 기록하고, 외부 데이터가 실패할 때 마지막 정상값을 지키는 정보판">
+<style>
+  :root { color-scheme: dark; --ground:#0d131a; --panel:#151e28; --ink:#e8edf1; --steel:#a7b4c0; --line:#2a3643; --mark:#86a8ff; --mark-soft:#1a2741; --on-mark:#0d131a; --danger:#ff8a7a; --ok:#7ee2a8; --warn:#ffb347; --font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:var(--font);font-size:15px;line-height:1.55;color:var(--ink);background:var(--ground);word-break:keep-all;overflow-wrap:break-word}
+  :focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  a{color:var(--mark)}
+  .top{border-bottom:1px solid var(--line)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  .top .wrap{height:48px;display:flex;align-items:center;justify-content:space-between}
+  .top span{color:var(--steel);font-size:.85rem}
+  section{padding:22px 0;border-bottom:1px solid var(--line)}
+  h1{font-size:1.35rem;margin:0 0 2px}
+  h2{font-size:1.1rem;margin:0 0 4px}
+  .sub{margin:0 0 14px;color:var(--steel);font-size:.9rem}
+  .live{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px 18px}
+  .value{display:flex;align-items:baseline;gap:8px;margin:4px 0 6px}
+  .value b{font-size:3.2rem;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .value span{font-size:1.4rem;color:var(--steel)}
+  .badges{display:flex;flex-wrap:wrap;gap:6px}
+  .badge{font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:3px;border:1.5px solid}
+  .b-fresh{color:var(--ok);border-color:var(--ok)}
+  .b-stale{color:var(--warn);border-color:var(--warn)}
+  .b-err{color:var(--danger);border-color:var(--danger)}
+  .b-info{color:var(--steel);border-color:var(--line)}
+  dl.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 12px;margin:0;font-size:.92rem}
+  dl.kv dt{color:var(--steel)}
+  dl.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+  .delta{font-size:1.05rem;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--steel);font-weight:600}
+  .scroll{overflow-x:auto}
+  .btn{font:inherit;font-weight:600;font-size:.9rem;color:var(--mark);background:var(--panel);border:1.5px solid var(--mark);border-radius:4px;padding:5px 12px;cursor:pointer}
+  .btn:hover{background:var(--mark-soft)}
+  .btn.main{background:var(--mark);color:var(--on-mark)}
+  .btn.warn{color:var(--warn);border-color:var(--warn)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .msg{margin:8px 0 0;font-size:.9rem}
+  .msg:empty{display:none}
+  .alert{margin-top:12px;padding:10px 12px;border-left:4px solid var(--warn);background:#2a2214;border-radius:2px}
+  .alert.err{border-color:var(--danger);background:#2a1716}
+  .alert b{display:block}
+  .alert[hidden]{display:none}
+  .replay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start}
+  .group{margin-bottom:12px}
+  .group p{margin:0 0 6px;font-size:.85rem;color:var(--steel)}
+  .log{margin:0;padding-left:1.2em;font-size:.86rem;max-height:220px;overflow:auto}
+  .log li{margin-bottom:3px}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:.82rem}
+  .ok{color:var(--ok)}.bad{color:var(--danger)}
+  details{margin-top:12px}
+  summary{cursor:pointer;font-weight:600}
+  @media (max-width:900px){.live,.replay{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b>대구 기온 정보판</b><span>데이터가 안 올 때도 마지막 정상값을 지킵니다</span></div></header>
+<main class="wrap">
+
+<section aria-labelledby="h-live">
+  <h1 id="h-live">대구 현재 기온 · 일별 기록</h1>
+  <p class="sub">GitHub Actions가 하루 한 번 공개 API를 조회해 Asia/Seoul 날짜를 키로 저장한 실제 기록입니다. 같은 날짜에 다시 조회하면 새 행을 만들지 않고 그 날짜 행을 갱신합니다.</p>
+  <div class="live">
+    <div class="card" aria-live="polite">
+      <div class="badges" id="liveBadges"></div>
+      <div class="value"><b id="vValue">-</b><span id="vUnit"></span></div>
+      <p class="delta" id="vDelta">-</p>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="btn" id="btnRecheck">지금 다시 조회 (저장하지 않음)</button>
+      </div>
+      <div class="alert" id="liveAlert" hidden><b id="liveAlertTitle"></b><span id="liveAlertBody"></span>
+        <div class="row" style="margin-top:8px"><button type="button" class="btn warn" id="btnLiveRetry">다시 시도</button></div></div>
+      <p class="msg" id="liveMsg"></p>
+    </div>
+    <div class="card">
+      <dl class="kv">
+        <dt>값</dt><dd id="kValue">-</dd>
+        <dt>단위</dt><dd id="kUnit">-</dd>
+        <dt>출처</dt><dd id="kSource">-</dd>
+        <dt>출처 시각</dt><dd id="kSourceTime">-</dd>
+        <dt>조회 시각</dt><dd id="kFetched">-</dd>
+        <dt>기준 시간대</dt><dd>Asia/Seoul (KST, UTC+9) · 일별 기록의 날짜도 이 시간대 기준</dd>
+        <dt>기록 날짜</dt><dd id="kDate">-</dd>
+      </dl>
+    </div>
+  </div>
+
+  <h2 style="margin-top:20px">일별 기록</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>기록 날짜 (Asia/Seoul)</th><th>값</th><th>단위</th><th>출처 시각</th><th>첫 조회</th><th>마지막 조회</th><th>갱신 횟수</th><th>원본 응답</th></tr></thead>
+    <tbody id="dailyBody"><tr><td colspan="8">불러오는 중…</td></tr></tbody>
+  </table></div>
+  <p class="msg" id="deltaCalc"></p>
+
+  <details>
+    <summary>원본 응답 · 저장값 · 화면값 대조 (가장 최근 기록)</summary>
+    <div class="scroll"><table id="matchTable"><tbody><tr><td>불러오는 중…</td></tr></tbody></table></div>
+  </details>
+</section>
+
+<section aria-labelledby="h-replay">
+  <h2 id="h-replay">합성 fixture 재생 · 실패 다섯 가지</h2>
+  <p class="sub">ALEPH T04 공개 합성 fixture(원본 그대로)를 위와 같은 저장 함수로 재생합니다. 날짜 2026-08-24·25는 합성 시계이며, 결과는 이 화면 안에서만 쓰고 위 실제 기록에는 저장하지 않습니다.</p>
+  <div class="replay">
+    <div>
+      <div class="group"><p>정상·일별 저장</p><div class="row">
+        <button type="button" class="btn" data-seq="normal">reset → D1-A → D1-B → D2</button>
+        <button type="button" class="btn" data-seq="clock">합성 시계: 같은 날짜 3회 + 다음 날짜 1회</button></div></div>
+      <div class="group"><p>각 실패 (reset → D1-A → D1-B → 실패 fixture)</p><div class="row">
+        <button type="button" class="btn" data-seq="fail:timeout">응답 지연</button>
+        <button type="button" class="btn" data-seq="fail:auth-401">401 거절</button>
+        <button type="button" class="btn" data-seq="fail:rate-429">호출 제한</button>
+        <button type="button" class="btn" data-seq="fail:offline">오프라인</button>
+        <button type="button" class="btn" data-seq="fail:schema-break">형식 변경</button></div></div>
+      <div class="group"><p>오류 뒤 회복 (reset → D1-A → D1-B → TIMEOUT, 그다음 '다시 시도')</p><div class="row">
+        <button type="button" class="btn" data-seq="recover">회복 시나리오 시작</button>
+        <button type="button" class="btn" id="btnReset">reset</button></div></div>
+      <details><summary>꾸러미 원본 확인 (SHA-256)</summary><p class="msg" id="hashMsg">확인 중…</p><div class="scroll"><table id="hashTable"><tbody></tbody></table></div></details>
+    </div>
+
+    <div class="card" aria-live="polite">
+      <div class="badges" id="rBadges"><span class="badge b-info">reset 상태</span></div>
+      <div class="value"><b id="rValue">-</b><span id="rUnit"></span></div>
+      <p class="delta" id="rDelta"></p>
+      <div class="alert" id="rAlert" hidden><b id="rAlertTitle"></b><span id="rAlertBody"></span>
+        <div class="row" style="margin-top:8px"><button type="button" class="btn warn" id="btnRetry">다시 시도 (T04-RECOVER-D2 재생)</button></div></div>
+      <dl class="kv" style="margin-top:12px">
+        <dt>freshness</dt><dd id="rFresh">-</dd>
+        <dt>error_code</dt><dd id="rCode">-</dd>
+        <dt>일별 행 수</dt><dd id="rRows">0</dd>
+        <dt>저장값</dt><dd id="rStored">-</dd>
+      </dl>
+      <ol class="log" id="rLog" style="margin-top:12px"></ol>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="adapter.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var FX = 'fixtures/aleph-t04/';
+  var ERR = {
+    timeout: ['응답 지연', '외부 원천의 응답이 제한시간을 넘겼습니다.', '잠시 뒤 다시 시도하세요. 아래 값은 마지막으로 정상 조회한 값입니다.'],
+    auth: ['외부 원천 거절 (401/403)', '외부 데이터 원천이 요청을 거절했습니다. 이 화면의 로그인과는 무관합니다.', '원천의 이용 정책을 확인한 뒤 다시 시도하세요.'],
+    rate_limit: ['호출 제한 (429)', '외부 원천의 호출 한도에 걸렸습니다.', '안내된 시간만큼 기다린 뒤 다시 시도하세요.'],
+    offline: ['오프라인', '네트워크에 연결되어 있지 않아 원천에 닿지 못했습니다.', '인터넷 연결을 확인한 뒤 다시 시도하세요.'],
+    schema_error: ['응답 형식 변경', '원천이 응답했지만 값의 형식이 바뀌어 믿을 수 없습니다. 저장하지 않았습니다.', '원천의 응답 형식을 확인한 뒤 다시 시도하세요.']
+  };
+  function fmt(iso) {
+    if (!iso) return '-';
+    var d = new Date(iso);
+    var s = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(d);
+    return s + ' KST';
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function num(v) { return Number.isInteger(v) ? String(v) : String(v); }
+  function deltaText(cmp, unit) {
+    if (!cmp || cmp.state === 'insufficient') return '전일 대비: 비교할 이전 날짜 기록이 아직 없습니다';
+    if (cmp.state === 'unit_mismatch') return '전일 대비: 단위가 달라 비교하지 않습니다';
+    var sign = cmp.signed > 0 ? '+' : cmp.signed < 0 ? '−' : '±';
+    var word = cmp.direction === 'increase' ? '상승' : cmp.direction === 'decrease' ? '하락' : '변화 없음';
+    return '전일(' + cmp.previous_date + ') 대비 ' + sign + num(cmp.magnitude) + ' ' + cmp.unit + ' ' + word;
+  }
+  function badges(el, status, extra) {
+    var h = '';
+    if (!status) h = '<span class="badge b-info">reset 상태</span>';
+    else if (status.freshness === 'fresh') h = '<span class="badge b-fresh">최신 fresh</span><span class="badge b-info">error_code: none</span>';
+    else h = '<span class="badge b-stale">오래된 값 stale</span><span class="badge b-err">error_code: ' + esc(status.error_code) + '</span>';
+    el.innerHTML = h + (extra || '');
+  }
+  function showAlert(prefix, st) {
+    var box = $(prefix + 'Alert');
+    if (!st.status || st.status.freshness === 'fresh') { box.hidden = true; return; }
+    var e = ERR[st.status.error_code];
+    var ra = st.last_run && st.last_run.retry_after_seconds ? ' (' + st.last_run.retry_after_seconds + '초 뒤 재시도 안내)' : '';
+    box.className = 'alert' + (st.status.error_code === 'schema_error' || st.status.error_code === 'auth' ? ' err' : '');
+    $(prefix + 'AlertTitle').textContent = e[0] + ra;
+    $(prefix + 'AlertBody').textContent = e[1] + ' ' + e[2];
+    box.hidden = false;
+  }
+
+  /* ---------- 실제 기록 ---------- */
+  var live = null, liveView = null;
+  function renderLive(st, note) {
+    liveView = st;
+    var rows = st.daily_readings || [];
+    var last = rows[rows.length - 1];
+    var cur = last ? last.reading : null;
+    var extra = note ? '<span class="badge b-info">' + esc(note) + '</span>' : '';
+    badges($('liveBadges'), st.status, extra);
+    $('vValue').textContent = cur ? num(cur.normalized_value) : '-';
+    $('vUnit').textContent = cur ? cur.unit : '';
+    $('kValue').textContent = cur ? num(cur.normalized_value) + (st.status && st.status.freshness === 'stale' ? ' (오래된 값: 마지막 정상 조회값)' : '') : '-';
+    $('kUnit').textContent = cur ? cur.unit + ' (섭씨)' : '-';
+    $('kSource').innerHTML = cur ? esc(cur.source_name) + '<br><a class="mono" href="' + esc(cur.source_url) + '" target="_blank" rel="noopener">' + esc(cur.source_url) + '</a>' : '-';
+    $('kSourceTime').textContent = cur ? fmt(cur.source_time) + ' (원천이 관측한 시각)' : '-';
+    $('kFetched').textContent = cur ? fmt(cur.fetched_at) + ' (GitHub Actions가 조회한 시각)' : '-';
+    $('kDate').textContent = cur ? cur.record_date : '-';
+    var cmp = last ? T04.comparisonFor(rows, last) : null;
+    $('vDelta').textContent = cur ? deltaText(cmp, cur.unit) : '';
+    $('dailyBody').innerHTML = rows.length ? rows.map(function (r) {
+      return '<tr><td>' + r.record_date + '</td><td>' + num(r.normalized_value) + '</td><td>' + esc(r.unit) + '</td><td>' + fmt(r.reading.source_time) + '</td><td>' + fmt(r.first_fetched_at) + '</td><td>' + fmt(r.last_fetched_at) + '</td><td>' + (r.update_count || 1) + '</td><td>' + (r.raw_file ? '<a href="' + esc(r.raw_file) + '" target="_blank" rel="noopener">보기</a>' : '-') + '</td></tr>';
+    }).join('') : '<tr><td colspan="8">아직 기록이 없습니다.</td></tr>';
+    if (rows.length >= 2 && cmp && cmp.state === 'comparable') {
+      var prev = rows[rows.length - 2];
+      $('deltaCalc').textContent = '계산 규칙: 최근 날짜 값 − 이전 날짜 값 = ' + num(last.normalized_value) + ' − ' + num(prev.normalized_value) + ' = ' + (cmp.signed > 0 ? '+' : '') + num(cmp.signed) + ' ' + cmp.unit + ' (두 저장값을 기록 날짜순으로 정렬해 계산)';
+    } else $('deltaCalc').textContent = '두 번째 날짜 기록이 생기면 두 저장값으로 전일 대비 변화를 계산해 여기에 계산식을 보여 줍니다.';
+    showAlert('live', st);
+  }
+  function loadLive() {
+    return fetch('data/daily.json?ts=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { live = d; renderLive(d); return d; })
+      .then(function (d) {
+        var last = d.daily_readings[d.daily_readings.length - 1];
+        if (!last || !last.raw_file) return;
+        return fetch(last.raw_file + '?ts=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (raw) {
+          var b = raw.body, rd = last.reading;
+          var shown = $('vValue').textContent + ' ' + $('vUnit').textContent;
+          var rows = [
+            ['항목', '원본 응답 (data/raw)', '저장값 (data/daily.json)', '화면 표시값', '일치'],
+            ['값', 'current.temperature_2m = ' + b.current.temperature_2m, 'normalized_value = ' + rd.normalized_value, $('vValue').textContent, String(b.current.temperature_2m) === String(rd.normalized_value) && String(rd.normalized_value) === $('vValue').textContent],
+            ['단위', 'current_units.temperature_2m = ' + b.current_units.temperature_2m, 'unit = ' + rd.unit, $('vUnit').textContent, b.current_units.temperature_2m === rd.unit && rd.unit === $('vUnit').textContent],
+            ['출처 시각', 'current.time = ' + b.current.time + ' (UTC' + (b.utc_offset_seconds >= 0 ? '+' : '') + b.utc_offset_seconds / 3600 + ')', 'source_time = ' + rd.source_time, $('kSourceTime').textContent.split(' (')[0], T04.normalizeOpenMeteo(b, rd.fetched_at).source_time === rd.source_time],
+            ['출처 URL', raw.request_url, rd.source_url, rd.source_url, raw.request_url === rd.source_url]
+          ];
+          $('matchTable').innerHTML = rows.map(function (r, i) {
+            var tag = i === 0 ? 'th' : 'td';
+            return '<tr>' + r.map(function (c, j) { if (i && j === 4) return '<td class="' + (c ? 'ok' : 'bad') + '">' + (c ? '일치' : '불일치') + '</td>'; return '<' + tag + ' class="' + (j && i ? 'mono' : '') + '">' + esc(c) + '</' + tag + '>'; }).join('') + '</tr>';
+          }).join('');
+        });
+      })
+      .catch(function (e) { $('liveMsg').textContent = '저장된 기록을 불러오지 못했습니다: ' + e.message; });
+  }
+
+  /* 브라우저에서 다시 조회: 같은 저장 함수로 계산만 하고 저장소에는 쓰지 않음 */
+  function recheck() {
+    if (!live) return;
+    var btn = $('btnRecheck'); btn.disabled = true; $('liveMsg').textContent = '원천에 조회하는 중…';
+    var fetchedAt = new Date().toISOString();
+    if (!navigator.onLine) { finish(T04.applyError(liveView || live, 'offline', { virtual_now: fetchedAt })); return; }
+    var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, T04.LIVE.deadline_ms);
+    fetch(T04.LIVE.source_url, { signal: ctrl.signal, cache: 'no-store' }).then(function (res) {
+      clearTimeout(timer);
+      var code = T04.classifyHttp(res.status);
+      if (code) { var ra = res.headers.get('retry-after'); return finish(T04.applyError(liveView || live, code, { virtual_now: fetchedAt, retry_after_seconds: ra ? Number(ra) : null })); }
+      return res.json().then(function (raw) {
+        try {
+          var reading = T04.normalizeOpenMeteo(raw, fetchedAt);
+          var base = JSON.parse(JSON.stringify(live));
+          finish(T04.applySuccess(base, reading, { id_prefix: 'live' }), '브라우저 재조회 결과 · 저장 안 됨');
+        } catch (x) { finish(T04.applyError(liveView || live, 'schema_error', { virtual_now: fetchedAt })); }
+      }, function () { finish(T04.applyError(liveView || live, 'schema_error', { virtual_now: fetchedAt })); });
+    }, function (e) { clearTimeout(timer); finish(T04.applyError(liveView || live, e.name === 'AbortError' ? 'timeout' : 'offline', { virtual_now: fetchedAt })); });
+    function finish(st, note) { btn.disabled = false; renderLive(st, note); $('liveMsg').textContent = st.status.freshness === 'fresh' ? '다시 조회했습니다 (' + fmt(fetchedAt) + '). 이 결과는 화면에만 보이고 일별 기록은 하루 한 번 Actions가 저장합니다.' : '다시 조회에 실패했습니다. 저장된 마지막 정상값을 그대로 보여 줍니다.'; }
+  }
+  $('btnRecheck').addEventListener('click', recheck);
+  $('btnLiveRetry').addEventListener('click', recheck);
+
+  /* ---------- 합성 fixture 재생 ---------- */
+  var FILES = { 'normal-d1-a': 'T04-NORMAL-D1-A', 'normal-d1-b': 'T04-NORMAL-D1-B', 'normal-d2': 'T04-NORMAL-D2', 'timeout': 'T04-TIMEOUT', 'auth-401': 'T04-AUTH-401', 'rate-429': 'T04-RATE-429', 'offline': 'T04-OFFLINE', 'schema-break': 'T04-SCHEMA-BREAK', 'recover-d2': 'T04-RECOVER-D2' };
+  var cache = {};
+  function getFx(name) { if (cache[name]) return Promise.resolve(cache[name]); return fetch(FX + 'fixtures/' + name + '.json').then(function (r) { return r.json(); }).then(function (j) { cache[name] = j; return j; }); }
+  var rs = T04.resetState(), busy = false;
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function log(t) { var li = document.createElement('li'); li.textContent = t; $('rLog').appendChild(li); $('rLog').scrollTop = 1e6; }
+  function renderReplay() {
+    badges($('rBadges'), rs.status);
+    var cur = rs.current_reading;
+    $('rValue').textContent = cur ? num(cur.normalized_value) : '-';
+    $('rUnit').textContent = cur ? cur.unit : '';
+    $('rDelta').textContent = cur ? deltaText(rs.last_comparison.state === 'comparable' ? Object.assign({ signed: rs.last_comparison.direction === 'decrease' ? -rs.last_comparison.magnitude : rs.last_comparison.magnitude, previous_date: (rs.daily_readings[rs.daily_readings.length - 2] || {}).record_date }, rs.last_comparison) : rs.last_comparison, cur.unit) + (rs.status && rs.status.freshness === 'stale' ? ' · 표시값은 마지막 정상값(오래된 값)' : '') : '';
+    $('rFresh').textContent = rs.status ? rs.status.freshness : '-';
+    $('rCode').textContent = rs.status ? rs.status.error_code : '-';
+    $('rRows').textContent = rs.daily_readings.length + '건' + (rs.daily_readings.length ? ' (' + rs.daily_readings.map(function (r) { return r.record_date; }).join(', ') + ')' : '');
+    $('rStored').textContent = rs.daily_readings.length ? rs.daily_readings.map(function (r) { return r.record_date + ' = ' + num(r.normalized_value) + ' ' + r.unit; }).join(' / ') : '-';
+    showAlert('r', rs);
+  }
+  function play(name) {
+    return getFx(name).then(function (fx) {
+      var t = fx.transport, waitMs = t.mode === 'timeout' ? t.deadline_ms : Math.min(t.delay_ms || 0, 300);
+      return wait(waitMs).then(function () {
+        rs = T04.runFixture(rs, fx);
+        log(fx.fixture_id + ' → ' + rs.status.freshness + ' / ' + rs.status.error_code + ', 행 ' + rs.daily_readings.length + '건' + (rs.last_run.row_action ? ' (' + (rs.last_run.row_action === 'inserted' ? '새 행' : '같은 날짜 행 갱신') + ')' : '') + ', 저장값 ' + (rs.daily_readings.length ? num(rs.daily_readings[rs.daily_readings.length - 1].normalized_value) : '-'));
+        renderReplay();
+      });
+    });
+  }
+  function reset() { rs = T04.resetState(); $('rLog').innerHTML = ''; log('reset → 합성 평가 상태를 비움, 행 0건'); renderReplay(); }
+  function runSeq(names) {
+    if (busy) return Promise.resolve(); busy = true;
+    document.querySelectorAll('[data-seq],#btnRetry,#btnReset').forEach(function (b) { b.disabled = true; });
+    reset();
+    return names.reduce(function (p, n) { return p.then(function () { return play(n); }); }, Promise.resolve()).then(function () {
+      busy = false; document.querySelectorAll('[data-seq],#btnRetry,#btnReset').forEach(function (b) { b.disabled = false; });
+    });
+  }
+  document.querySelectorAll('[data-seq]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var s = b.getAttribute('data-seq');
+      if (s === 'normal') runSeq(['normal-d1-a', 'normal-d1-b', 'normal-d2']);
+      else if (s === 'clock') runSeq(['normal-d1-a', 'normal-d1-b', 'normal-d1-b', 'normal-d2']);
+      else if (s === 'recover') runSeq(['normal-d1-a', 'normal-d1-b', 'timeout']);
+      else runSeq(['normal-d1-a', 'normal-d1-b', s.split(':')[1]]);
+    });
+  });
+  $('btnRetry').addEventListener('click', function () {
+    if (busy) return; busy = true; var b = this; b.disabled = true; log('다시 시도 → T04-RECOVER-D2 재생');
+    play('recover-d2').then(function () { busy = false; b.disabled = false; });
+  });
+  $('btnReset').addEventListener('click', reset);
+
+  /* 꾸러미 원본 확인 */
+  function sha256(buf) { return crypto.subtle.digest('SHA-256', buf).then(function (h) { return Array.from(new Uint8Array(h)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }); }
+  fetch(FX + 'asset-manifest.json').then(function (r) { return r.json(); }).then(function (m) {
+    return Promise.all(m.files.map(function (f) {
+      return fetch(FX + f.path).then(function (r) { return r.arrayBuffer(); }).then(sha256).then(function (h) { return { path: f.path, ok: h === f.sha256, h: h }; });
+    })).then(function (list) {
+      var bad = list.filter(function (x) { return !x.ok; }).length;
+      $('hashMsg').innerHTML = 'package_id <span class="mono">' + esc(m.package_id) + '</span> · 파일 ' + list.length + '개 중 <b class="' + (bad ? 'bad' : 'ok') + '">' + (list.length - bad) + '개 일치</b>';
+      $('hashTable').innerHTML = '<tr><th>파일</th><th>SHA-256 (이 화면에서 계산)</th><th>manifest와</th></tr>' + list.map(function (x) { return '<tr><td class="mono">' + esc(x.path) + '</td><td class="mono">' + x.h.slice(0, 16) + '…</td><td class="' + (x.ok ? 'ok' : 'bad') + '">' + (x.ok ? '일치' : '불일치') + '</td></tr>'; }).join('');
+    });
+  }).catch(function (e) { $('hashMsg').textContent = '원본 확인을 하지 못했습니다: ' + e.message; });
+
+  loadLive();
+  renderReplay();
+})();
+</script>
+</body>
+</html>
