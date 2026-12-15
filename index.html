@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>박민우 | 정보보안 포트폴리오</title>
+<meta name="description" content="리눅스 서버와 방화벽을 직접 구성하고 검증하며 정보보안을 배우는 박민우의 포트폴리오">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #0d131a;
+    --panel: #151e28;
+    --ink: #e8edf1;
+    --steel: #a7b4c0;
+    --line: #2a3643;
+    --mark: #86a8ff;
+    --mark-soft: #1a2741;
+    --on-mark: #0d131a;
+    --focus: #ffb347;
+    --font: "IBM Plex Sans KR", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--ground);
+    overflow-wrap: break-word;
+    word-break: keep-all;
+  }
+  a { color: var(--mark); text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+  code { font-family: inherit; font-size: 0.92em; padding: 1px 6px; border-radius: 3px; background: var(--mark-soft); color: var(--ink); }
+
+  .top { border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 52px; }
+  .brand { font-weight: 700; }
+  .eyebrow { margin: 0 0 6px; font-size: 0.95rem; font-weight: 600; color: var(--mark); }
+  .label { margin: 0 0 8px; font-size: 0.85rem; font-weight: 600; color: var(--steel); }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: start; }
+  .wrap.hero { padding-top: 32px; padding-bottom: 28px; }
+  h1 { margin: 0 0 6px; font-size: clamp(2.2rem, 3.4vw, 3.1rem); line-height: 1.15; letter-spacing: -0.04em; font-weight: 700; }
+  .role { margin: 0 0 16px; font-size: 1.15rem; font-weight: 500; letter-spacing: -0.02em; }
+  .lede { margin: 0 0 20px; color: var(--steel); max-width: 34em; }
+  .facts { margin: 0 0 18px; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .facts li { display: flex; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
+  .facts b { flex: 0 0 5.6em; font-weight: 600; color: var(--mark); }
+  .note { margin: -6px 0 18px; font-size: 0.8rem; color: var(--steel); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .chips li { font-size: 0.82rem; padding: 2px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--steel); }
+
+  h2 { margin: 0; font-size: 1.15rem; letter-spacing: -0.02em; }
+  .strengths > h2 { padding-bottom: 8px; }
+  .strength { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--mark); border-radius: 2px; padding: 12px 16px; margin-bottom: 10px; }
+  .s-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h3 { margin: 0; font-size: 1.02rem; letter-spacing: -0.02em; }
+  .s-head span { font-size: 0.85rem; color: var(--steel); font-weight: 400; margin-left: 8px; }
+  .s-body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 8px 0 0; }
+  .s-body div { min-width: 0; }
+  .s-body dt { font-size: 0.8rem; font-weight: 600; color: var(--mark); margin-bottom: 1px; }
+  .s-body dd { margin: 0; font-size: 0.88rem; line-height: 1.5; }
+  .proof-btn {
+    font: inherit; font-size: 0.85rem; font-weight: 600;
+    color: var(--mark); background: var(--panel);
+    border: 1.5px solid var(--mark); border-radius: 4px;
+    padding: 3px 12px; cursor: pointer; white-space: nowrap;
+  }
+  .proof-btn:hover { background: var(--mark-soft); }
+  .proof-btn[aria-expanded="true"] { background: var(--mark); color: var(--on-mark); }
+  .proof { margin-top: 12px; padding: 12px 14px; background: var(--mark-soft); border-radius: 2px; font-size: 0.9rem; }
+  .proof[hidden] { display: none; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  .flow li { counter-increment: step; display: flex; align-items: center; gap: 6px; }
+  .flow li::before { content: counter(step); display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mark); color: var(--on-mark); font-size: 0.75rem; font-weight: 700; }
+  .flow li + li { padding-left: 18px; position: relative; }
+  .flow li + li::after { content: ""; position: absolute; left: 4px; top: 50%; width: 8px; height: 1.5px; background: var(--steel); }
+  .proof p { margin: 8px 0 0; color: var(--steel); }
+  .proof.on .flow li { animation: stepIn 0.25s ease-out both; animation-delay: calc(var(--i) * 80ms); }
+  @keyframes stepIn { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+
+  section.block { padding: 48px 0; border-top: 1px solid var(--line); }
+  section.block > .wrap > h2 { font-size: 1.45rem; margin-bottom: 18px; }
+
+  .feature { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 40px; }
+  .feature-intro h3 { font-size: 1.3rem; line-height: 1.35; margin-bottom: 10px; }
+  .feature-intro p { margin: 0 0 14px; color: var(--steel); font-size: 0.95rem; }
+  .meta { margin: 0; padding: 0; list-style: none; font-size: 0.88rem; }
+  .meta li { padding: 6px 0; border-top: 1px solid var(--line); color: var(--steel); }
+  .meta b { color: var(--ink); font-weight: 600; margin-right: 8px; }
+  .parts { display: grid; gap: 14px; }
+  .part { background: var(--panel); border: 1px solid var(--line); border-radius: 2px; padding: 16px 18px; }
+  .part h4 { margin: 0 0 8px; font-size: 1rem; }
+  .part ul { margin: 0; padding-left: 1.1em; font-size: 0.92rem; }
+  .part li { margin-bottom: 5px; }
+  .part li:last-child { margin-bottom: 0; }
+  .part.judgment { border-left: 4px solid var(--focus); }
+
+  .others { margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--mark); }
+  .others li { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 240px); gap: 8px 28px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .others h3 { font-size: 1rem; }
+  .others p { margin: 0; font-size: 0.93rem; }
+  .others .tools { font-size: 0.85rem; color: var(--steel); }
+
+  .foot-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .wrap.tabs-bar { margin-top: 16px; padding-top: 40px; padding-bottom: 4px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px; margin: -4px; }
+  .tab { font: inherit; font-size: 0.98rem; font-weight: 600; padding: 8px 20px; border-radius: 4px; cursor: pointer; color: var(--mark); background: var(--panel); border: 1.5px solid var(--mark); }
+  .tab:hover { background: var(--mark-soft); }
+  .tab[aria-selected="true"] { background: var(--mark); color: var(--on-mark); }
+  .tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .tab-panel[hidden] { display: none; }
+  .tab-panel.block { padding-top: 28px; border-top: 0; }
+  .tabs-bar { position: relative; }
+  .tabs-bar::before { content: ""; position: absolute; top: 0; left: calc(50% - 50vw); right: calc(50% - 50vw); border-top: 1px solid var(--line); }
+  html { overflow-x: clip; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  footer { padding: 24px 0 40px; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--steel); }
+
+  @media (max-width: 960px) {
+    .wrap { padding: 0 20px; }
+    .hero, .feature { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .s-body { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .others li { grid-template-columns: minmax(0, 1fr); }
+    }
+  @media (max-width: 480px) { .s-head { flex-wrap: wrap; } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .proof.on .flow li { animation: none; }
+  }
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="wrap">
+    <span class="brand">자기소개 포트폴리오</span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div class="intro">
+      <p class="eyebrow">SKT ALEPH 대구 C반</p>
+      <h1>박민우</h1>
+      <p class="role">서버를 직접 구성하고, 검증한 결과로 말합니다</p>
+      <p class="lede">비전공으로 시작해 리눅스 서버, 방화벽, 네트워크를 손으로 구성하며 정보보안을 배우고 있습니다. 모르는 원리는 정리해서 묻고, 확인한 결과는 증적으로 남겼습니다.</p>
+      <ul class="facts">
+        <li><b>출석</b><span>훈련일 39일 중 결석 0일, 출석률 100% (알레프 사이트 출결 기준)</span></li>
+        <li><b>방어전</b><span>방어전 1·2차 1,200점 + XDR 600점, 총 1,800점 (추가 문제 포함 만점 달성)</span></li>
+        <li><b>팀 프로젝트</b><span>DNS 구축 팀장, AD·IdM 구축 팀원</span></li>
+      </ul>
+      <p class="label">기술 스택</p>
+      <ul class="chips" aria-label="다뤄 본 기술">
+        <li>RHEL 9</li><li>firewalld</li><li>Ubuntu</li><li>Nginx</li><li>SELinux</li><li>DNS</li><li>FreeIPA</li><li>Docker</li><li>GitHub Actions</li>
+      </ul>
+    </div>
+
+    <div class="strengths">
+      <h2>장점 세 가지</h2>
+
+      <article class="strength">
+        <div class="s-head">
+          <h3>책임감<span>DNS 팀 프로젝트 · 팀장</span></h3>
+          <button type="button" class="proof-btn" aria-expanded="false" aria-controls="p1">근거 보기</button>
+        </div>
+        <dl class="s-body">
+          <div><dt>상황</dt><dd>DNS Primary·Secondary 구축 프로젝트의 팀장으로 보고서를 제출해야 했습니다.</dd></div>
+          <div><dt>행동</dt><dd>제출 전에 팀 환경 구성을 직접 검토하고, 찾은 미비점을 팀원에게 알려 함께 보완했습니다.</dd></div>
+          <div><dt>결과</dt><dd>팀원들이 미비점을 이해했고, 강사님이 증적 캡처본 제출을 긍정적으로 평가해 주셨습니다.</dd></div>
+        </dl>
+        <div class="proof" id="p1" hidden>
+          <ol class="flow"><li style="--i:0">구성 직접 검토</li><li style="--i:1">미비점 공유</li><li style="--i:2">팀원과 보완</li><li style="--i:3">보고서 제출</li></ol>
+          <p>강사님 피드백: 분석이 꼼꼼했고, 확인 과정을 캡처 증적으로 남긴 점이 좋았다.</p>
+        </div>
+      </article>
+
+      <article class="strength">
+        <div class="s-head">
+          <h3>논리적 사고<span>처음 배우는 내용을 원리부터</span></h3>
+          <button type="button" class="proof-btn" aria-expanded="false" aria-controls="p2">근거 보기</button>
+        </div>
+        <dl class="s-body">
+          <div><dt>상황</dt><dd>처음 접하는 어려운 내용을 짧은 시간 안에 익혀야 했습니다.</dd></div>
+          <div><dt>행동</dt><dd>명령어보다 원리를 먼저 수기로 정리하고, 쉬는 시간마다 그 노트로 강사님께 질문해 피드백을 반영했습니다.</dd></div>
+          <div><dt>결과</dt><dd>이후 실습을 막힘없이 수행했고, 수업 중 강사님 질문에도 바로 답할 수 있었습니다.</dd></div>
+        </dl>
+        <div class="proof" id="p2" hidden>
+          <ol class="flow"><li style="--i:0">원리 수기 정리</li><li style="--i:1">쉬는 시간 질문</li><li style="--i:2">피드백 반영</li><li style="--i:3">실습 적용</li></ol>
+          <p>같은 방식으로 익힌 내용으로 웹 자료실 방어전 필수 단계를 모두 통과했습니다.</p>
+        </div>
+      </article>
+
+      <article class="strength">
+        <div class="s-head">
+          <h3>배려<span>AD·IdM 팀 프로젝트 · 팀원</span></h3>
+          <button type="button" class="proof-btn" aria-expanded="false" aria-controls="p3">근거 보기</button>
+        </div>
+        <dl class="s-body">
+          <div><dt>상황</dt><dd>AD·IdM 서버 구축 팀 프로젝트에 팀원으로 참여했습니다.</dd></div>
+          <div><dt>행동</dt><dd>팀장이 바로 쓸 수 있도록 구축 증적을 사진과 설명으로 정리해 넘기고, 요청받은 부분을 수정했습니다.</dd></div>
+          <div><dt>결과</dt><dd>팀장 검수를 한 번에 빠르게 통과했고, 팀 보고서도 차질 없이 제출됐습니다.</dd></div>
+        </dl>
+        <div class="proof" id="p3" hidden>
+          <ol class="flow"><li style="--i:0">증적 캡처</li><li style="--i:1">설명 작성</li><li style="--i:2">팀장 전달</li><li style="--i:3">수정 반영</li></ol>
+          <p>실습 시간에도 막힌 동료에게 정리한 내용을 바로 설명해, 함께 실습을 끝까지 진행했습니다.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <div class="wrap tabs-bar">
+    <div class="tabs" role="tablist" aria-label="작업 구분">
+      <button type="button" role="tab" class="tab" id="tab-firewall" aria-controls="firewall" aria-selected="true">대표 작업</button>
+      <button type="button" role="tab" class="tab" id="tab-others" aria-controls="others" aria-selected="false">다른 작업</button>
+    </div>
+  </div>
+
+  <section class="block tab-panel" id="firewall" role="tabpanel" aria-labelledby="tab-firewall">
+    <div class="wrap">
+      <h2 class="sr-only">대표 작업</h2>
+      <div class="feature">
+        <div class="feature-intro">
+          <h3>방화벽 존으로 서버 접근 통제하기</h3>
+          <p>필요한 서비스만 열고, 허용한 출발지에서만 접속을 받도록 서버 방화벽을 설계하고 검증했습니다. 마지막에는 Web·DB 통합 방화벽 정책을 보고서로 정리했습니다.</p>
+          <ul class="meta">
+            <li><b>환경</b>RHEL 9, Ubuntu, VMware</li>
+            <li><b>도구</b>firewalld, firewall-cmd, journalctl</li>
+            <li><b>범위</b>존 분리 실습 1건, 방화벽 과제 10종 제출</li>
+          </ul>
+        </div>
+        <div class="parts">
+          <div class="part">
+            <h4>외부망과 내부망을 존으로 나누기</h4>
+            <ul>
+              <li>서버 두 대의 인터페이스를 external 존과 internal 존에 나눠 연결했습니다.</li>
+              <li>external에서는 SSH와 HTTP만 허용하고, ICMP 중 Echo Request만 차단했습니다.</li>
+              <li>internal에서는 SSH 서비스를 열지 않고 rich rule로 지정한 출발지만 허용했습니다.</li>
+              <li>특정 서버에서 내부망으로 들어오는 SSH는 drop 규칙으로 막고, 검증 뒤 처음 상태로 되돌렸습니다.</li>
+            </ul>
+          </div>
+          <div class="part">
+            <h4>방화벽 과제 10종과 통합 정책 보고서</h4>
+            <ul>
+              <li>전용 존 생성, SSH 출발지 제한, MySQL 3306 포트 접근 통제를 구성했습니다.</li>
+              <li>거부 로그를 켜고 커널 로그에서 차단 기록 5건을 골라 분석표를 만들었습니다.</li>
+              <li>Web·DB 통합 정책을 구성도, 설정 스크립트, 테스트 결과, 개선 방안으로 정리해 제출했습니다.</li>
+            </ul>
+          </div>
+          <div class="part judgment">
+            <h4>환경이 달랐을 때 직접 판단한 것</h4>
+            <ul>
+              <li>학원 운영 시간 안에 끝내기 어려워, 남은 과제를 맥북의 Ubuntu 가상 머신으로 옮겨 이어 갔습니다.</li>
+              <li>Ubuntu 기본 방화벽 <code>ufw</code>를 끄고 과제 기준인 <code>firewalld</code>로 바꿔, 같은 <code>firewall-cmd</code> 명령으로 진행했습니다.</li>
+              <li>과제 문서의 서버 주소가 실제 환경과 달라, 규칙을 실제 주소에 맞춰 고쳐 적용했습니다.</li>
+              <li>승인된 관리 PC가 실습 환경에 없어서, 그 주소는 가상의 관리 PC로 두고 내 PC의 SSH가 거부되는지를 검증했습니다.</li>
+              <li>명령 구성은 Claude와 함께 검토했고, 적용 결과는 직접 접속해 보며 확인했습니다.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block tab-panel" id="others" role="tabpanel" aria-labelledby="tab-others" hidden>
+    <div class="wrap">
+      <h2 class="sr-only">다른 작업</h2>
+      <ul class="others">
+        <li>
+          <h3>웹 자료실 방어전</h3>
+          <p>단계별로 열리는 공격을 막으며 배포한 자료실의 보안 설정을 고쳤습니다. 필수 단계와 XDR 검증 6종을 모두 통과했습니다.</p>
+          <p class="tools">Vercel, Supabase, GitHub</p>
+        </li>
+        <li>
+          <h3>DNS 구축</h3>
+          <p>팀장으로 Primary·Secondary DNS 서버를 구성하고, 팀 환경을 검토해 보고서를 냈습니다.</p>
+          <p class="tools">DNS, SSH 점프 접속</p>
+        </li>
+        <li>
+          <h3>AD·IdM 구축</h3>
+          <p>Windows AD와 FreeIPA로 계정 통합 관리 환경을 구축하고 증적을 정리했습니다.</p>
+          <p class="tools">Windows Server AD, FreeIPA, HBAC</p>
+        </li>
+        <li>
+          <h3>CI/CD 자동 배포</h3>
+          <p>Docker 이미지 빌드부터 GitHub Actions 배포까지 이어지는 흐름을 실습했습니다.</p>
+          <p class="tools">Docker, GitHub Actions, GHCR</p>
+        </li>
+        <li>
+          <h3>백업과 자동 복구</h3>
+          <p>tar, rsync, xfsdump를 비교하고 백업 서버로 이어지는 복구 흐름을 정리했습니다.</p>
+          <p class="tools">rsync, xfsdump</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+  <section class="block" id="certs">
+    <div class="wrap">
+      <h2>자격</h2>
+      <ul class="others">
+        <li>
+          <h3>네트워크관리사 2급</h3>
+          <p>과정 수료 중 개인적으로 준비 및 취득했습니다.</p>
+          <p class="tools">네트워크</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <span>박민우 · 정보보안 포트폴리오</span>
+    <a href="https://github.com/clean-soap-p/Aleph_portfolio" target="_blank" rel="noopener">소스 저장소 (GitHub)</a>
+  </div>
+</footer>
+
+<script>
+var panels = { firewall: document.getElementById('firewall'), others: document.getElementById('others') };
+var tabs = { firewall: document.getElementById('tab-firewall'), others: document.getElementById('tab-others') };
+function showWork(name, scroll) {
+  if (!panels[name]) name = 'firewall';
+  Object.keys(panels).forEach(function (k) {
+    panels[k].hidden = k !== name;
+    tabs[k].setAttribute('aria-selected', String(k === name));
+    tabs[k].tabIndex = k === name ? 0 : -1;
+  });
+  if (scroll) document.querySelector('.tabs-bar').scrollIntoView({ block: 'start' });
+}
+Object.keys(tabs).forEach(function (k) {
+  tabs[k].addEventListener('click', function () {
+    showWork(k, false);
+  });
+});
+document.querySelector('.tabs').addEventListener('keydown', function (e) {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  var next = tabs.firewall.getAttribute('aria-selected') === 'true' ? 'others' : 'firewall';
+  showWork(next, false);
+  tabs[next].focus();
+  e.preventDefault();
+});
+showWork('firewall', false);
+document.querySelectorAll('.proof-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var panel = document.getElementById(btn.getAttribute('aria-controls'));
+    var open = btn.getAttribute('aria-expanded') === 'true';
+    panel.hidden = open;
+    panel.classList.toggle('on', !open);
+    btn.setAttribute('aria-expanded', String(!open));
+    btn.textContent = open ? '근거 보기' : '근거 접기';
+  });
+});
+</script>
+</body>
+</html>
