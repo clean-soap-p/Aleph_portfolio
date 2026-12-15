@@ -329,7 +329,6 @@ function showWork(name, scroll) {
   Object.keys(panels).forEach(function (k) {
     panels[k].hidden = k !== name;
     tabs[k].setAttribute('aria-selected', String(k === name));
-    tabs[k].tabIndex = k === name ? 0 : -1;
   });
   if (scroll) document.querySelector('.tabs-bar').scrollIntoView({ block: 'start' });
 }
