@@ -23,6 +23,11 @@ function save(st) {
   const fetchedAt = new Date().toISOString();
   const today = T04.kstDate(fetchedAt);
   const hasToday = st.daily_readings.some(r => r.record_date === today);
+  if (hasToday) {
+    // 하루 한 번만 기록: 이미 낸 그날 값이 늦게 온 예약 실행으로 바뀌지 않게 합니다.
+    console.log(`${today} 기록이 이미 있어 다시 조회하지 않습니다.`);
+    return;
+  }
   if (!hasToday && st.daily_readings.length >= MAX_DATES) {
     console.log(`이미 서로 다른 날짜 ${MAX_DATES}건이 있어 ${today} 기록을 추가하지 않습니다.`);
     return;
