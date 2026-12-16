@@ -22,41 +22,63 @@
         "record_date": "2026-12-15"
       },
       "raw_file": "data/raw/2026-12-15.json"
+    },
+    {
+      "record_id": "live-daegu-temperature-2m-2026-12-16",
+      "signal_id": "daegu-temperature-2m",
+      "record_date": "2026-12-16",
+      "normalized_value": 6.9,
+      "unit": "°C",
+      "first_fetched_at": "2026-12-16T04:12:40.536Z",
+      "last_fetched_at": "2026-12-16T04:12:40.536Z",
+      "update_count": 1,
+      "reading": {
+        "signal_id": "daegu-temperature-2m",
+        "normalized_value": 6.9,
+        "unit": "°C",
+        "source_name": "Open-Meteo 예보 API · 대구 현재 기온(지상 2m)",
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=35.8714&longitude=128.6014&current=temperature_2m&timezone=Asia%2FSeoul",
+        "source_time": "2026-12-16T04:00:00.000Z",
+        "fetched_at": "2026-12-16T04:12:40.536Z",
+        "record_timezone": "Asia/Seoul",
+        "record_date": "2026-12-16"
+      },
+      "raw_file": "data/raw/2026-12-16.json"
     }
   ],
   "current_reading": {
     "signal_id": "daegu-temperature-2m",
-    "normalized_value": 7.8,
+    "normalized_value": 6.9,
     "unit": "°C",
     "source_name": "Open-Meteo 예보 API · 대구 현재 기온(지상 2m)",
     "source_url": "https://api.open-meteo.com/v1/forecast?latitude=35.8714&longitude=128.6014&current=temperature_2m&timezone=Asia%2FSeoul",
-    "source_time": "2026-12-15T07:30:00.000Z",
-    "fetched_at": "2026-12-15T07:35:52.570Z",
+    "source_time": "2026-12-16T04:00:00.000Z",
+    "fetched_at": "2026-12-16T04:12:40.536Z",
     "record_timezone": "Asia/Seoul",
-    "record_date": "2026-12-15"
+    "record_date": "2026-12-16"
   },
   "status": {
     "freshness": "fresh",
     "error_code": "none"
   },
-  "last_delta": null,
+  "last_delta": 0.9,
   "last_comparison": {
-    "state": "insufficient",
-    "direction": null,
-    "magnitude": null,
-    "unit": null,
-    "signed": null,
-    "previous_date": null
+    "state": "comparable",
+    "direction": "decrease",
+    "magnitude": 0.9,
+    "unit": "°C",
+    "signed": -0.9,
+    "previous_date": "2026-12-15"
   },
   "last_run": {
     "fixture_id": null,
-    "at": "2026-12-15T07:35:52.570Z",
+    "at": "2026-12-16T04:12:40.536Z",
     "outcome": "success",
     "error_code": "none",
     "retry_after_seconds": null,
     "row_action": "inserted"
   },
-  "sequence": 1,
+  "sequence": 2,
   "signal": {
     "signal_id": "daegu-temperature-2m",
     "source_name": "Open-Meteo 예보 API · 대구 현재 기온(지상 2m)",
