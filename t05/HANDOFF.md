@@ -1,5 +1,7 @@
 # 인수인계 문서 — 템플릿 검색·정렬 (AI A → AI B)
 
+> 개정 1 (AI B 작업 후): 3번 실행 명령에 '파일을 직접 열 수 없는 도구' 안내를 추가했습니다. AI B에게 준 원본은 커밋 5835d90의 이 파일입니다.
+
 **기준 버전 ID:** `502259cfb417580c02f8000486dc47a2c35b9f2a` (저장소 clean-soap-p/Aleph_portfolio, main)
 이 문서를 추가한 다음 커밋은 문서만 더하며 코드는 위 버전과 같습니다.
 
@@ -22,6 +24,10 @@ git clone https://github.com/clean-soap-p/Aleph_portfolio.git
 # 또는 배포본: https://clean-soap-p.github.io/Aleph_portfolio/card/tests.html
 ```
 화면 맨 위 "통과 n / 10"과 표의 PASS/FAIL을 확인한다. 편집기 화면은 `card/index.html`.
+
+**저장소 파일을 직접 열 수 없는 도구(웹 채팅 AI 등)를 쓸 때:** 아래 Raw 주소의 원문을 그대로 붙여 넣어 받는다. 수정한 파일은 GitHub 웹 편집기(연필 버튼)로 전체를 교체해 커밋한다.
+- https://raw.githubusercontent.com/clean-soap-p/Aleph_portfolio/main/card/template-search.js
+- https://raw.githubusercontent.com/clean-soap-p/Aleph_portfolio/main/card/index.html
 
 ## 4. 통과 검사
 S03(영문 대소문자 무시), S06(문구 영문 검색), S07(일치 없음 → 빈 목록), S09(원본 배열 유지).
