@@ -1,0 +1,30 @@
+/* 비공개 영역 — 공개 페이지와 경계가 바로 보이도록 */
+.private-zone { margin-top: 48px; border-top: 3px dashed #ffb347; background: #10161e; padding: 0 0 56px; }
+.pk-boundary { display: flex; align-items: center; gap: 12px; padding: 18px 0 6px; color: #ffb347; font-weight: 700; letter-spacing: -0.01em; }
+.pk-boundary svg { flex: none; }
+.pk-lead { color: var(--steel); margin: 0 0 20px; }
+.pk-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; margin-bottom: 16px; }
+.pk-card h3 { margin: 0 0 10px; font-size: 1.05rem; }
+.pk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pk-form { display: grid; gap: 10px; }
+.pk-form label { display: grid; gap: 4px; font-size: .88rem; color: var(--steel); }
+.pk-form input, .pk-form textarea { font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; }
+.pk-form input:focus-visible, .pk-form textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.pk-btn { font: inherit; font-weight: 700; cursor: pointer; border: 1px solid var(--mark); background: var(--mark); color: var(--on-mark); border-radius: 8px; padding: 9px 16px; }
+.pk-btn.ghost { background: transparent; color: var(--mark); padding: 5px 12px; font-size: .88rem; }
+.pk-btn.danger { color: #ff8f8f; border-color: #6b3a3a; }
+.pk-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.pk-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pk-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.pk-head h3 { margin: 0; }
+.pk-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.pk-item, .pk-key { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.pk-item h4 { margin: 0 0 4px; font-size: 1rem; }
+.pk-item p { margin: 0 0 4px; white-space: pre-wrap; }
+.pk-meta { font-size: .8rem; color: var(--steel); margin: 2px 0 0; }
+.pk-empty { color: var(--steel); }
+.pk-msg { min-height: 1.5em; font-weight: 600; margin: 4px 0 14px; }
+.pk-msg.ok { color: #8fd6a8; }
+.pk-msg.err { color: #ff9b9b; }
+.pk-note { font-size: .88rem; color: var(--steel); margin: 0 0 10px; }
+@media (max-width: 760px) { .pk-grid { grid-template-columns: 1fr; } .pk-item, .pk-key { flex-direction: column; } }

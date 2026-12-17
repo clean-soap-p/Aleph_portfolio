@@ -136,6 +136,7 @@
     .proof.on .flow li { animation: none; }
   }
 </style>
+<link rel="stylesheet" href="pk/passkey.css">
 </head>
 <body>
 <header class="top" id="top">
@@ -314,6 +315,64 @@
   </section>
 </main>
 
+<section class="private-zone" id="private" aria-labelledby="pk-title">
+  <div class="wrap">
+    <p class="pk-boundary" id="pk-title">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 5a3 3 0 0 1 6 0v3H9V7Z"/></svg>
+      여기부터 비공개 영역 · 패스키로 들어간 본인만 볼 수 있습니다
+    </p>
+    <p class="pk-lead">위쪽 소개는 누구나 볼 수 있는 공개 영역입니다. 아래 내용은 서버가 패스키 서명을 확인한 뒤에만 보내 주며, 비밀번호는 쓰지 않습니다.</p>
+    <p class="pk-msg" id="pk-msg" role="status" aria-live="polite"></p>
+
+    <p class="pk-note" id="pk-pages-note" hidden>이 주소(GitHub Pages)에는 서버가 없어 비공개 영역을 쓸 수 없습니다.</p>
+
+    <div id="pk-out">
+      <div class="pk-grid">
+        <div class="pk-card">
+          <h3>패스키로 들어가기</h3>
+          <p class="pk-note">이 기기나 비밀번호 관리자에 저장된 패스키로 들어갑니다.</p>
+          <button type="button" class="pk-btn" id="pk-login">패스키로 들어가기</button>
+        </div>
+        <form class="pk-card pk-form" id="pk-signup">
+          <h3>처음이면: 패스키 만들기</h3>
+          <label>아이디 (영문 소문자·숫자·밑줄 3~30자)<input name="username" required pattern="[a-z0-9_]{3,30}" maxlength="30" autocomplete="username webauthn"></label>
+          <label>패스키 이름 (예: 수업 PC 윈도우 Hello)<input name="keyname" maxlength="40" required></label>
+          <button class="pk-btn" type="submit">패스키 만들고 들어가기</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="pk-in" hidden>
+      <div class="pk-head">
+        <h3 id="pk-who"></h3>
+        <button type="button" class="pk-btn ghost" id="pk-logout">나가기 (로그아웃)</button>
+      </div>
+      <div class="pk-grid">
+        <div class="pk-card">
+          <h3>비공개 메모</h3>
+          <p class="pk-note">직접 만들어 넣은 가상의 내용입니다. 실제 개인정보는 넣지 않습니다.</p>
+          <ul class="pk-list" id="pk-items"></ul>
+          <form class="pk-form" id="pk-item-form">
+            <input type="hidden" name="id_">
+            <label>제목<input name="title" required maxlength="80"></label>
+            <label>내용<textarea name="body" rows="3" maxlength="1000"></textarea></label>
+            <button class="pk-btn" type="submit" id="pk-item-submit">항목 추가</button>
+          </form>
+        </div>
+        <div class="pk-card">
+          <h3>내 패스키</h3>
+          <p class="pk-note" id="pk-key-note"></p>
+          <ul class="pk-list" id="pk-keys"></ul>
+          <form class="pk-form" id="pk-add-key">
+            <label>새 패스키 이름 (다른 기기·보안 키 권장)<input name="keyname" maxlength="40" required></label>
+            <button class="pk-btn" type="submit">패스키 하나 더 등록</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap foot-row">
     <span>박민우 · 정보보안 포트폴리오</span>
@@ -356,5 +415,6 @@ document.querySelectorAll('.proof-btn').forEach(function (btn) {
   });
 });
 </script>
+<script src="pk/passkey.js" defer></script>
 </body>
 </html>
